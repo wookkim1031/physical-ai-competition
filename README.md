@@ -1,0 +1,107 @@
+# Team Joki — Nebius × Positronic Physical AI Competition
+
+This is our write-up for the simulation stage of the Nebius × Positronic Physical AI Competition
+(board `competition.sim_stage_2_v5`, Franka DROID arm). It explains what we submitted, how we got there, what worked
+and what did not.
+
+**Final entry:** `v9-router`, a single image that runs two policies and routes each episode to one of them.
+
+| Group | Episodes | Score |
+|---|---|---|
+| MolmoSpaces, stage-2 tasks | 50 | 82.0 % |
+| MolmoSpaces, lab tasks | 55 | 47.3 % |
+| RoboLab, stage-2 tasks | 50 | 67.0 % |
+| RoboLab, lab tasks | 55 | 54.5 % |
+| **Total** (mean of the two simulators) | 210 | **about 62.1 %** |
+
+The total is computed by us from the four group scores (MolmoSpaces 63.8 %, RoboLab 60.5 %).
+
+## The approach in one paragraph
+
+No single policy was good in both simulators. MolmoBot-DROID was strong on the MolmoSpaces house tasks and weak in
+RoboLab (6 of 120 tasks in the organisers' check). FLUX 3 Action was the opposite. So the image holds both models in
+GPU memory at once and a small router sends each episode to one of them, based on the camera image size of the first
+observation. MolmoBot is our own fine-tune on planner demonstrations. FLUX is a LoRA fine-tune on scripted RoboLab
+demonstrations that we generated ourselves in the public simulator.
+
+## What is in the image
+
+- **Router.** One server process. The first observation of a session decides the route: the MolmoSpaces house
+  episodes arrive at 624x352 and go to MolmoBot; anything larger goes to FLUX. That covers RoboLab and, as the
+  board logs showed, the MolmoSpaces lab episodes too (both reach the server at 640x360). Both engines stay resident on the 24 GB slice (peak about 23.5 GB in our start-path test).
+- **MolmoBot-DROID, fine-tuned (`ft-pl1`).** LLM and action expert trained, vision tower and connector frozen, on
+  demonstrations from the MolmoSpaces scripted planners run on the board's own episode definitions (pick,
+  pick-and-place, colour and next-to tasks). Served with one camera frame and 3 flow steps to cut latency.
+- **FLUX 3 Action, LoRA fine-tuned (`all1212`).** The board runs the one-step, FP8-quantised variant. We
+  de-quantised it, trained LoRA adapters on the exact one-step computation that is served, merged them and
+  re-quantised, so the result is a drop-in replacement for the served weights. Training data: 759 successful
+  episodes (201,612 frames) from our scripted RoboLab expert; 1,200 steps on one H100.
+
+## How we got there
+
+Stage 1 (MolmoSpaces only, 320 episodes):
+
+| Step | Board score |
+|---|---|
+| pi0.5 baseline, unchanged | 18.8 % |
+| MolmoBot-DROID, our serving code | 45.3 % |
+| 5 flow steps instead of 10 | about 49 % |
+| 3 flow steps | 54.4 % |
+| One camera frame per call | 57.7 % (mean of 4 runs) |
+| Fine-tune on planner demos (`ft-pl1`) | 73.4 % |
+
+Stage 2 (MolmoSpaces + RoboLab, then the `_v5` task set with lab tasks):
+
+| Image | Total |
+|---|---|
+| `ft-pl1` alone on stage 2 | 51.3 % (MolmoSpaces 75.9, RoboLab 26.8) |
+| `v7-router` (MolmoBot + stock FLUX) | 57.6 % |
+| `v7-router` on the `_v5` set, three runs | 57.3 / 52.7 / 51.7 % |
+| `ft-pl1` alone on the `_v5` set | 31.0 % |
+| `v9-router` (MolmoBot + fine-tuned FLUX) | about 62.1 % (one run) |
+
+## What worked
+
+- **Latency first.** The simulator charges inference time to the episode clock, and one server handles all
+  concurrent episodes. Cutting flow steps and input frames raised the score with no training at all.
+- **Planner demonstrations on the board's own episodes.** This was the largest single gain (+11 to +16 points in
+  stage 1).
+- **Routing between two specialists** instead of training one generalist.
+- **Agents for the scripted expert.** After each expert run we grouped failures by type, fixed each type separately
+  and re-ran a small test before generating data in bulk. The expert went from about 24 % to 62 % on the same test
+  tasks over three rounds.
+
+## What did not work
+
+- **Self-imitation.** Fine-tuning on the policy's own successful rollouts was worse than the base model
+  (55 vs 60 of 120 locally); it copied the hesitant grasp and release behaviour of those rollouts.
+- **Open/close planner demonstrations.** 69–81 % of their steps were outside the joint range the checkpoint was
+  trained on, and two fine-tunes that included them regressed in every category.
+- **Gripper hysteresis filter for FLUX (`v8-router`).** No gain on the board or in a paired local test.
+- **MolmoBot on the lab tasks.** 9.1 % on the MolmoSpaces lab group, against 35–47 % for FLUX.
+- **Lab tasks in general.** Their scenes are not public, so we could not generate demonstrations for them.
+
+## Honest limits
+
+- **Run-to-run noise is large.** The same image scores about 3 points differently on the total from run to run,
+  and 5–7 points within one group. The 62.1 % is one run; two more runs of the same image were cancelled part-way
+  and were lower on the MolmoSpaces groups at that point.
+- **We cannot show that task-specific demonstrations caused the RoboLab gain.** Only 11 of the 50 RoboLab stage-2
+  tasks had demonstrations in the training set. On the board, those 11 tasks rose by 0.07 (mean sub-task score)
+  from `v7` to `v9`, and the 39 tasks without demonstrations rose by 0.10.
+- **The validation error of the FLUX fine-tune is optimistic**, because many board scenes are nearly fixed and the
+  validation episodes are near-duplicates of training episodes.
+- **Untested changes we did not submit:** a router patch that shortens the wait the router plans around each FLUX
+  call (the arm idles for 17–30 % of FLUX episodes in the board logs), and a second fine-tune round with
+  demonstrations for more tasks.
+
+## Compute
+
+- Training and data generation: RWTH Aachen CLAIX (H100 nodes).
+- Local benchmarking: one shared workstation GPU.
+- Earlier data generation: a small Nebius budget.
+
+## Data and rules
+
+All training demonstrations were generated by us in the public simulators (MolmoSpaces planners, our scripted
+RoboLab expert). We did not train on data from the organisers' evaluation runs.
