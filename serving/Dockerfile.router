@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1.7
+# Router image v5: MolmoBot-DROID (MolmoSpaces) + FLUX 3 Action (RoboLab / real robot) behind one positronic server.
+#
+# The v3 image carries 13 GB of dead layers (30.9 GB reported, 17.5 GB of files), and the 55 GB unpacked limit
+# leaves no room for FLUX on top of that, so stage 1 flattens the v3 file tree into one layer. Build on our workstation:
+#   cd /home/johan/router && docker buildx build --load --provenance=false --sbom=false -f serve/Dockerfile.v5-router \
+#     --build-context flux=/home/johan/flux-test --build-context hf=/home/johan/.cache/huggingface/hub \
+#     -t molmobot-droid:v5-router .
+# v5b (2026-11-10): FLUX without CUDA graphs, parking inside inference mode, MolmoBot fallback when FLUX fails.
+FROM johankim1031/molmobot-droid:v3-f1-flow2 AS base
+# torch.compile (FLUX's DiT) needs a C compiler at run time for Triton's launcher stubs.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ libc6-dev \
+ && rm -rf /opt/conda/pkgs /root/.cache /tmp/* /var/lib/apt/lists/*
+
+FROM scratch
+COPY --link --from=base / /
+# Environment of the v3 image (lost by FROM scratch), with MOLMOBOT_MAX_BATCH lowered: the board batched 1.19 on average.
+ENV PATH=/usr/local/nvidia/bin:/usr/local/cuda/bin:/opt/conda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+    LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64 \
+    PYTORCH_VERSION=2.7.1 PIP_NO_CACHE_DIR=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false \
+    PYTHONPATH=/opt/molmobot HF_HOME=/opt/hf MOLMOBOT_CKPT=/opt/molmobot/ckpt \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
+    MOLMOBOT_FRAMES=1 MOLMOBOT_RTC=1 MOLMOBOT_FLOW_STEPS=2 MOLMOBOT_EXECUTE=8 MOLMOBOT_MAX_DELAY=0.8 \
+    MOLMOBOT_MAX_BATCH=4 MOLMOBOT_WORKERS=16
+
+# FLUX: the virtualenv is bound to these absolute paths (uv-managed interpreter, editable install of src/src).
+COPY --link --from=flux .py   /home/johan/flux-test/.py
+COPY --link --from=flux src   /home/johan/flux-test/src
+COPY --link --from=flux weights/droid/variants /opt/flux/weights/droid/variants
+# Hub cache of the parts of flux-3-action-base the DROID variant loads (text encoder, video VAE); served offline.
+COPY --link --from=hf models--black-forest-labs--flux-3-action-base /opt/hf/hub/models--black-forest-labs--flux-3-action-base
+COPY serve/flux_server.py serve/flux_worker.py /opt/flux/
+COPY serve/router_server.py serve/start.sh /opt/molmobot/
+ENV FLUX_PYTHON=/home/johan/flux-test/src/.venv/bin/python \
+    FLUX_CKPT=/opt/flux/weights/droid FLUX_SUBFOLDER=variants/sd-fp8r \
+    FLUX_MAX_BATCH=1 FLUX_BUCKETS=1 FLUX_COMPILE=1 FLUX_OFFLOAD_TEXT=1 FLUX_EXECUTE=32 \
+    FLUX_WORKER_SOCKET=/tmp/flux_worker.sock FLUX_START_PARKED=1 \
+    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    ROUTER_REQUIRE_FLUX=0 ROUTER_DEFAULT_ENGINE=molmobot FLUX_NO_CUDAGRAPHS=1
+WORKDIR /opt/molmobot
+EXPOSE 8000
+ENTRYPOINT ["bash", "/opt/molmobot/start.sh"]

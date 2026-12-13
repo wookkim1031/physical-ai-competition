@@ -1,0 +1,12 @@
+Stack3RubiksCubeTask
+FoodPacking3BoxesTask
+BananasOutOfBinTask
+BlackItemsInBinTask
+ElectronicsInBinTask
+FruitsOrangesOnPlateTask
+WhiteMugInCenterOfTableTask
+CookingPickPastaToolTask
+OneBottleOnShelfTask
+ToolOrganizationBothTask
+ToolsPickingAllHammersTask
+FruitsOnPlateTask

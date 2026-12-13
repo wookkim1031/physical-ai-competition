@@ -1,0 +1,117 @@
+--- ../../serve_router/router_server.py	2026-11-27 11:32:59
++++ router_server.v10.py	2026-12-13 02:14:31
+@@ -56,8 +56,11 @@
+ FORCE = os.environ.get("ROUTER_FORCE", "").strip().lower()
+ DEFAULT_ENGINE = os.environ.get("ROUTER_DEFAULT_ENGINE", "molmobot").strip().lower()
+ FLUX_REPLAN_ROWS = int(os.environ.get("ROUTER_FLUX_REPLAN_ROWS", "8"))
+-PAD_FACTOR = float(os.environ.get("ROUTER_PAD_FACTOR", "1.15"))
+-PAD_MARGIN = float(os.environ.get("ROUTER_PAD_MARGIN", "0.3"))
++# v10 (13 Dec): 1.05 / 0.10 instead of 1.15 / 0.3. On the board the answer reaches the client 15-40 ms (p99 80 ms) after
++# this call returns, so the old padding kept the arm still 3-4 rows (0.2-0.27 s) longer than needed on every FLUX call
++# (about 10 % of the episode clock). ROUTER_PAD_FACTOR=1.15 ROUTER_PAD_MARGIN=0.3 restores the v7 timing exactly.
++PAD_FACTOR = float(os.environ.get("ROUTER_PAD_FACTOR", "1.05"))
++PAD_MARGIN = float(os.environ.get("ROUTER_PAD_MARGIN", "0.10"))
+ MIXED_WAIT_SEC = float(os.environ.get("ROUTER_MIXED_WAIT_SEC", "10"))
+ KEEP_CPU_COPY = os.environ.get("ROUTER_KEEP_CPU_COPY", "1") == "1"  # 0: free the pinned copy on unpark (small hosts)
+ PARK_AFTER_WARMUP = os.environ.get("ROUTER_PARK_AFTER_WARMUP", "1") == "1"  # 0 only on a GPU that fits both engines
+@@ -73,7 +76,11 @@
+ FLUX_AUTHKEY = b"molmobot-flux-router"
+ FLUX_SWAP_EXT = os.environ.get("FLUX_SWAP_EXT", "0") == "1"
+ FLUX_MAX_JOINT_DELTA = float(os.environ.get("FLUX_MAX_JOINT_DELTA", str(mb.MAX_JOINT_DELTA)))
+-FLUX_TIMEOUT = float(os.environ.get("ROUTER_FLUX_TIMEOUT", "30"))
++# v10: 12 s (was 30 s, above the board's 15 s limit per call). A call that times out or fails on the worker no longer
++# raises / marks FLUX dead for the whole run: the session holds its pose and asks again, and only after
++# ROUTER_FLUX_MAX_FAILS failures in a row (or a dead worker) falls back to MolmoBot as before.
++FLUX_TIMEOUT = float(os.environ.get("ROUTER_FLUX_TIMEOUT", "12"))
++FLUX_MAX_FAILS = int(os.environ.get("ROUTER_FLUX_MAX_FAILS", "3"))
+ # Gripper hysteresis for FLUX chunks (27 Nov): close only above GRIP_CLOSE, open only below GRIP_OPEN, and keep a new
+ # state at least GRIP_DWELL rows. Defaults (0.5 / 0.5 / 0) are the v7-router behaviour.
+ FLUX_GRIP_CLOSE = float(os.environ.get("ROUTER_FLUX_GRIP_CLOSE", "0.5"))
+@@ -265,6 +272,8 @@
+         self.mb_session: mb.MolmoBotSession | None = None
+         self.flux: FluxClient | None = None
+         self.calls = self.flux_calls = 0
++        self._flux_fails = 0  # failed FLUX calls in a row
++        self._last_grip_cmd: float | None = None  # gripper command of the last row sent to the client
+ 
+     def _choose(self, obs) -> str:
+         if FORCE in ENGINES:
+@@ -289,6 +298,12 @@
+             choice, why = "molmobot", why + ", FLUX failed"
+             self.model.gate.acquire(choice)
+         log.info("session engine=%s (%s)", choice, why)
++        try:  # v10 diagnostics: what this simulator sends (tells RoboLab from MolmoSpaces lab in the board log)
++            shapes = {k: tuple(np.asarray(v).shape) for k, v in obs.items() if k.startswith("image.") and v is not None}
++            log.info("session obs: images=%s grip=%.3f task=%r", shapes,
++                     float(np.asarray(obs[mb.GRIP], dtype=np.float32).reshape(-1)[0]), str(obs.get(mb.TASK, ""))[:160])
++        except Exception as error:  # noqa: BLE001  (a log line must never cost an episode)
++            log.warning("session obs summary failed: %r", error)
+         if choice == "molmobot":
+             self.mb_session = mb.MolmoBotSession(self.model.mb.agent, self.model.mb.batcher, self.client_stack, {},
+                                                  self.fps, self.rtc)
+@@ -382,7 +397,11 @@
+         left, right = (ext_b, ext_a) if FLUX_SWAP_EXT else (ext_a, ext_b)
+         cams = {"wrist": self._frame(obs, WRIST), "left": self._frame(obs, left), "right": self._frame(obs, right)}
+         state = np.concatenate([q, [grip]]).astype(np.float32)
+-        chunk, worker_ms = self.flux.predict(cams, state, task)  # (32, 8): joints in rad + gripper closed fraction
++        try:
++            chunk, worker_ms = self.flux.predict(cams, state, task)  # (32, 8): joints in rad + gripper closed fraction
++        except (TimeoutError, RuntimeError) as error:  # slow or failed call on a living worker: hold, ask again
++            return self._flux_failed(error, plan, q, grip)
++        self._flux_fails = 0
+         self.flux_calls += 1
+ 
+         if not self.rtc:
+@@ -391,7 +410,7 @@
+         if first_call:
+             out = self._rows_from_chunk(chunk, q, grip)  # the client plays the first chunk from its arrival: no padding
+             self._log(info, worker_ms, t0, pad=0, kept=0, out=len(out), first=True)
+-            return out
++            return self._sent(out)
+ 
+         latency = time.perf_counter() - t0  # this call's own duration: queueing on the worker included
+         n_pad = int(math.ceil((PAD_FACTOR * latency + PAD_MARGIN) * self.fps))
+@@ -404,13 +423,40 @@
+         else:
+             # slow server: finish the plan, hold until the answer can have arrived, then play the chunk minus the
+             # rows the plan already covered
+-            hold = plan[-1] if plan else {mb.OUT_JOINTS: q.copy(),
+-                                          mb.OUT_GRIP: np.array([1.0 if grip > 0.5 else 0.0], dtype=np.float32)}
++            hold = plan[-1] if plan else self._hold_row(q, grip)
+             out = plan + [hold] * (n_pad - n_rem) + self._rows_from_chunk(chunk[n_rem:], hold[mb.OUT_JOINTS],
+                                                                              float(hold[mb.OUT_GRIP][0]))
+         self._log(info, worker_ms, t0, pad=n_pad, kept=n_rem, out=len(out), first=False)
+-        return out
++        return self._sent(out)
+ 
++    def _sent(self, rows):
++        if rows:
++            self._last_grip_cmd = float(rows[-1][mb.OUT_GRIP][0])
++        return rows
++
++    def _hold_row(self, q: np.ndarray, grip: float) -> dict[str, np.ndarray]:
++        """Stay at the measured joints with the gripper as last commanded. The measured opening is only a fallback: a
++        gripper closed on a thick object reads under 0.5, and a hold row built from it would let the object go."""
++        cmd = self._last_grip_cmd if self._last_grip_cmd is not None else (1.0 if grip > 0.5 else 0.0)
++        return {mb.OUT_JOINTS: q.copy(), mb.OUT_GRIP: np.array([cmd], dtype=np.float32)}
++
++    def _flux_failed(self, error: Exception, plan, q: np.ndarray, grip: float):
++        self._flux_fails += 1
++        log.error("FLUX call failed (%r), %d in a row", error, self._flux_fails)
++        if self._flux_fails >= FLUX_MAX_FAILS or not self.model.flux_alive():
++            raise ConnectionError(f"FLUX failed {self._flux_fails} calls in a row: {error!r}")  # infer(): MolmoBot takes over
++        if isinstance(error, TimeoutError):  # the late answer would be read as the next call's: use a new connection
++            try:
++                self.flux.close()
++            except Exception:  # noqa: BLE001
++                pass
++            self.flux = FluxClient()
++        hold = plan[-1] if plan else self._hold_row(q, grip)
++        if not self.rtc:
++            return [{mb.ACTION: np.concatenate([hold[mb.OUT_JOINTS], hold[mb.OUT_GRIP]]).astype(np.float32)}]
++        # the rest of the plan, then stay there; at most FLUX_REPLAN_ROWS rows, so the next call asks FLUX again
++        return self._sent(plan + [hold] * max(1, FLUX_REPLAN_ROWS - len(plan)))
++
+     def _log(self, info, worker_ms, t0, *, pad, kept, out, first):
+         if mb.LOG_EVERY and self.flux_calls % mb.LOG_EVERY == 0:
+             meas = info.get("meas")

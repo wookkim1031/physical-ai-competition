@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1.7
+# Submission image: allenai/MolmoBot-DROID served over the positronic session protocol on port 8000.
+# Build on our workstation from /home/johan/molmobot-bench:
+#   docker build -f serve/Dockerfile -t molmobot-droid:v1 .
+# Layers: base (bench env, torch 2.7.1+cu128) -> positronic model server -> olmo source -> server -> weights.
+ARG BASE_IMAGE=molmobot-bench:latest
+FROM ${BASE_IMAGE}
+RUN pip install "positronic-model-server[websocket]==0.3.1"
+# The checkpoint config names the Qwen3-4B-Instruct tokenizer, which olmo loads through AutoTokenizer at start.
+# Bake it into the image's HF cache: the platform denies the container all network access.
+ENV HF_HOME=/opt/hf
+RUN python -c "from transformers import AutoTokenizer, AutoConfig; r='Qwen/Qwen3-4B-Instruct-2507'; AutoConfig.from_pretrained(r); AutoTokenizer.from_pretrained(r); print('tokenizer cached')" \
+ && HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python -c "from transformers import AutoTokenizer; t=AutoTokenizer.from_pretrained('Qwen/Qwen3-4B-Instruct-2507'); print('offline load ok', len(t))"
+# The MolmoBot package (allenai/MolmoBot, MolmoBot/olmo) as cloned; only the inference path is imported.
+COPY --link MolmoBot/MolmoBot/olmo /opt/molmobot/olmo
+COPY --link serve/molmobot_server.py /opt/molmobot/molmobot_server.py
+# bf16 copy of allenai/MolmoBot-DROID (model.pt + config.yaml), made by bench/convert_ckpt_bf16.py.
+COPY --link ckpt/MolmoBot-DROID-bf16 /opt/molmobot/ckpt
+ENV PYTHONPATH=/opt/molmobot \
+    MOLMOBOT_CKPT=/opt/molmobot/ckpt \
+    HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /opt/molmobot
+EXPOSE 8000
+# exec makes the server pid 1 so it receives the stop signal. The platform passes no arguments and sets AUTH_TOKEN.
+ENTRYPOINT ["python", "/opt/molmobot/molmobot_server.py"]
