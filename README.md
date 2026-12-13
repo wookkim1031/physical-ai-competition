@@ -91,9 +91,10 @@ Stage 2 (MolmoSpaces + RoboLab, then the `_v5` task set with lab tasks):
   from `v7` to `v9`, and the 39 tasks without demonstrations rose by 0.10.
 - **The validation error of the FLUX fine-tune is optimistic**, because many board scenes are nearly fixed and the
   validation episodes are near-duplicates of training episodes.
-- **Untested changes we did not submit:** a router patch that shortens the wait the router plans around each FLUX
-  call (the arm idles for 17–30 % of FLUX episodes in the board logs), and a second fine-tune round with
-  demonstrations for more tasks.
+- **Changes we did not submit:** a router patch that shortens the wait the router plans around each FLUX call (the
+  arm idles for 17–30 % of FLUX episodes in the board logs), and a second fine-tune round with demonstrations for
+  more tasks. The router patch ran one local RoboLab episode without errors and solved it; that shows it works, not
+  that it scores higher.
 
 ## Compute
 
@@ -121,7 +122,7 @@ Notes on the code:
 
 - Cluster user names, project accounts and host names are replaced by placeholders (`YOUR_USER`, `YOUR_ACCOUNT`).
   The scripts keep the paths of our setup and will need editing to run elsewhere.
-- The Slurm scripts here are the copies we kept locally. The last versions used on the cluster (expert version 4
-  job, the final FLUX training job) differ in paths and options and are not included yet.
+- `robolab_expert/robolab_expert_v4.slurm` and `flux_finetune/train_all1212.slurm` are the jobs that produced the
+  final demonstrations and the final FLUX weights. The other Slurm scripts are earlier versions.
 - The code depends on MolmoBot, MolmoSpaces, FLUX 3 Action, RoboLab and the Positronic harness, which are not
   included. Model weights and demonstration data are not included either.
