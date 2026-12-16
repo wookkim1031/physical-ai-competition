@@ -1,0 +1,178 @@
+[
+ {
+  "eval": "molmo.stage_2",
+  "task": "FrankaPickandPlaceColorHardBench",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 12.9,
+  "file": "media/molmo-stage-frankapickandplacecolorhardbench.mp4",
+  "poster": "media/molmo-stage-frankapickandplacecolorhardbench.jpg",
+  "dur": 4.3,
+  "bytes": 110860
+ },
+ {
+  "eval": "molmo.stage_2",
+  "task": "FrankaOpenHardBench",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 9.6,
+  "file": "media/molmo-stage-frankaopenhardbench.mp4",
+  "poster": "media/molmo-stage-frankaopenhardbench.jpg",
+  "dur": 3.2,
+  "bytes": 101261
+ },
+ {
+  "eval": "molmo.stage_2",
+  "task": "FrankaPickHardBench",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 9.6,
+  "file": "media/molmo-stage-frankapickhardbench.mp4",
+  "poster": "media/molmo-stage-frankapickhardbench.jpg",
+  "dur": 3.2,
+  "bytes": 159635
+ },
+ {
+  "eval": "molmo.stage_2",
+  "task": "FrankaPickHardBench",
+  "ok": false,
+  "subtask": null,
+  "sim_s": 20.0,
+  "file": "media/molmo-stage-frankapickhardbench-fail.mp4",
+  "poster": "media/molmo-stage-frankapickhardbench-fail.jpg",
+  "dur": 6.7,
+  "bytes": 154971
+ },
+ {
+  "eval": "molmo.lab_v5",
+  "task": "DroidTask_bottle_on_the_tray",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 21.8,
+  "file": "media/molmo-lab-bottle-on-the-tray.mp4",
+  "poster": "media/molmo-lab-bottle-on-the-tray.jpg",
+  "dur": 7.3,
+  "bytes": 199427
+ },
+ {
+  "eval": "molmo.lab_v5",
+  "task": "DroidTask_blocks_in_the_bowl",
+  "ok": false,
+  "subtask": null,
+  "sim_s": 240.0,
+  "file": "media/molmo-lab-blocks-in-the-bowl-fail.mp4",
+  "poster": "media/molmo-lab-blocks-in-the-bowl-fail.jpg",
+  "dur": 24.0,
+  "bytes": 500381
+ },
+ {
+  "eval": "robolab.stage_2",
+  "task": "StackYellowOnRedTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 17.3,
+  "file": "media/robolab-stage-stackyellowonredtask.mp4",
+  "poster": "media/robolab-stage-stackyellowonredtask.jpg",
+  "dur": 5.8,
+  "bytes": 286119
+ },
+ {
+  "eval": "robolab.stage_2",
+  "task": "BananaOnPlateTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 12.8,
+  "file": "media/robolab-stage-bananaonplatetask.mp4",
+  "poster": "media/robolab-stage-bananaonplatetask.jpg",
+  "dur": 4.3,
+  "bytes": 180458
+ },
+ {
+  "eval": "robolab.stage_2",
+  "task": "MouseOnKeyboardTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 42.5,
+  "file": "media/robolab-stage-mouseonkeyboardtask.mp4",
+  "poster": "media/robolab-stage-mouseonkeyboardtask.jpg",
+  "dur": 14.2,
+  "bytes": 398132
+ },
+ {
+  "eval": "robolab.stage_2",
+  "task": "FruitsOnPlate3Task",
+  "ok": false,
+  "subtask": 0.3333333432674408,
+  "sim_s": 200.0,
+  "file": "media/robolab-stage-fruitsonplate3task-fail.mp4",
+  "poster": "media/robolab-stage-fruitsonplate3task-fail.jpg",
+  "dur": 24.0,
+  "bytes": 691467
+ },
+ {
+  "eval": "robolab.lab_v5",
+  "task": "MugOnThePlateTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 21.3,
+  "file": "media/robolab-lab-mugontheplatetask.mp4",
+  "poster": "media/robolab-lab-mugontheplatetask.jpg",
+  "dur": 7.1,
+  "bytes": 248925
+ },
+ {
+  "eval": "robolab.lab_v5",
+  "task": "GreenBlockInBowlTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 54.9,
+  "file": "media/robolab-lab-greenblockinbowltask.mp4",
+  "poster": "media/robolab-lab-greenblockinbowltask.jpg",
+  "dur": 18.3,
+  "bytes": 539726
+ },
+ {
+  "eval": "robolab.lab_v5",
+  "task": "CloseTheDrawerTask",
+  "ok": false,
+  "subtask": 0.0,
+  "sim_s": 240.0,
+  "file": "media/robolab-lab-closethedrawertask-fail.mp4",
+  "poster": "media/robolab-lab-closethedrawertask-fail.jpg",
+  "dur": 24.0,
+  "bytes": 542565
+ },
+ {
+  "eval": "molmo.lab_v5",
+  "task": "DroidTask_cup_in_the_drawer",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 22.9,
+  "file": "media/molmo-lab-cup-in-the-drawer.mp4",
+  "poster": "media/molmo-lab-cup-in-the-drawer.jpg",
+  "dur": 7.6,
+  "bytes": 192746
+ },
+ {
+  "eval": "molmo.lab_v5",
+  "task": "DroidTask_flip_over_the_plate",
+  "ok": true,
+  "subtask": null,
+  "sim_s": 36.0,
+  "file": "media/molmo-lab-flip-over-the-plate.mp4",
+  "poster": "media/molmo-lab-flip-over-the-plate.jpg",
+  "dur": 12.0,
+  "bytes": 312265
+ },
+ {
+  "eval": "robolab.lab_v5",
+  "task": "MarkerInsideTheDrawerTask",
+  "ok": true,
+  "subtask": 1.0,
+  "sim_s": 21.2,
+  "file": "media/robolab-lab-markerinsidethedrawertask.mp4",
+  "poster": "media/robolab-lab-markerinsidethedrawertask.jpg",
+  "dur": 7.1,
+  "bytes": 213514
+ }
+]
