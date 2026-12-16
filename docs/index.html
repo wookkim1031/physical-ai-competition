@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Specialists, One Router: Team Joki at the Physical AI Competition</title>
+<meta name="description" content="Team Joki's open-source write-up for the Nebius × Positronic Physical AI Competition: MolmoBot-DROID and FLUX 3 Action behind one router, 62.1 % on competition.sim_stage_2_v5.">
+<style>
+:root{
+  --bg:#0E1013; --panel:#15181D; --line:#262A31; --text:#E8EAED; --muted:#9AA0A6; --faint:#6B7280;
+  --ours:#6DAA00; --accent:#76B900; --base:#6B7280; --neg:#E8743B;
+  --font: Inter, "Helvetica Neue", Arial, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:.86em;background:#1C2026;padding:.1em .35em;border-radius:4px}
+.wrap{max-width:980px;margin:0 auto;padding:0 24px}
+nav.top{position:sticky;top:0;z-index:5;background:rgba(14,16,19,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;gap:22px;align-items:center;height:52px;font-size:14px;overflow-x:auto;white-space:nowrap}
+nav.top .brand{font-weight:700;color:var(--text);margin-right:auto}
+nav.top .brand span{color:var(--accent)}
+nav.top a:not(.brand){color:var(--muted)} nav.top a:not(.brand):hover{color:var(--text);text-decoration:none}
+header.hero{padding:84px 0 40px;border-bottom:1px solid var(--line);background:
+  radial-gradient(900px 380px at 15% -10%, rgba(118,185,0,.16), transparent 60%),
+  radial-gradient(700px 300px at 100% 0%, rgba(118,185,0,.07), transparent 60%)}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.08;margin:14px 0 18px;letter-spacing:-.02em;font-weight:750}
+.lede{font-size:19px;color:#C9CDD2;max-width:760px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 8px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);color:var(--text);font-size:14px;font-weight:600;background:#171A1F}
+.btn:hover{border-color:var(--accent);text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0B0D0F}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:40px 0 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.tile .k{font-size:13px;color:var(--muted)}
+.tile .v{font-size:36px;font-weight:750;letter-spacing:-.02em;margin-top:2px}
+.tile .v small{font-size:15px;color:var(--muted);font-weight:500;margin-left:4px}
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+h2{font-size:30px;letter-spacing:-.015em;margin:0 0 6px}
+h2 + .sub{color:var(--muted);margin:0 0 28px}
+h3{font-size:19px;margin:28px 0 8px}
+p{max-width:780px}
+figure{margin:28px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 22px 16px}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--text)}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--muted);margin:0 0 10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg text{font-family:var(--font)}
+.chart{width:100%;height:auto;display:block}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.ours td{font-weight:700} tr.ours td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.pos{color:#9BD14A} .negv{color:#F29A6B}
+details{margin-top:8px} summary{cursor:pointer;color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin-top:0}
+.card ul{margin:0;padding-left:18px} .card li{margin:6px 0}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-bottom:8px}
+.tag.ok{background:rgba(118,185,0,.15);color:#9BD14A} .tag.no{background:rgba(232,116,59,.15);color:#F29A6B}
+.callout{border-left:3px solid var(--accent);background:#13171B;padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;max-width:780px}
+pre{background:#0A0C0E;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:13px/1.55 var(--mono);color:#C9CDD2}
+#tip{position:fixed;pointer-events:none;background:#1F242B;border:1px solid #343A43;color:var(--text);font-size:13px;padding:7px 10px;border-radius:8px;opacity:0;transition:opacity .08s;z-index:10;max-width:260px}
+footer{padding:40px 0 60px;color:var(--faint);font-size:13px}
+</style>
+</head>
+<body>
+<nav class="top"><div class="wrap">
+  <a class="brand" href="#">Team <span>Joki</span></a>
+  <a href="#method">Method</a><a href="#results">Results</a><a href="#ablation">Photoreal test</a><a href="#lessons">Lessons</a><a href="#reproduce">Reproduce</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">Nebius × Positronic Physical AI Competition · Simulation stage</div>
+  <h1>Two specialists, one router</h1>
+  <p class="lede">No single policy was good in both simulators. So our entry keeps two models in GPU memory and sends each
+  episode to the one that is good at it. MolmoBot-DROID, fine-tuned on planner demonstrations, handles the MolmoSpaces house tasks.
+  FLUX 3 Action, LoRA-tuned on our own scripted demonstrations, handles the rest.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/wookkim1031/physical-ai-competition">Code on GitHub</a>
+    <a class="btn" href="https://github.com/wookkim1031/physical-ai-competition#readme">Full write-up</a>
+    <a class="btn" href="https://competition.phail.ai/#leaderboard">Leaderboard</a>
+  </div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Total, final entry</div><div class="v">62.1<small>%</small></div></div>
+    <div class="tile"><div class="k">MolmoSpaces</div><div class="v">63.8<small>%</small></div></div>
+    <div class="tile"><div class="k">RoboLab</div><div class="v">60.5<small>%</small></div></div>
+    <div class="tile"><div class="k">Board rank</div><div class="v">8<small>simulation board</small></div></div>
+  </div>
+</div></header>
+
+<main>
+<section id="method"><div class="wrap">
+  <h2>Method</h2>
+  <p class="sub">One image, one server, two resident policies on a 24 GB GPU slice.</p>
+  <figure>
+    <svg class="chart" viewBox="0 0 920 300" role="img" aria-labelledby="dgT dgD">
+      <title id="dgT">Router architecture</title>
+      <desc id="dgD">The first observation of an episode is checked for its camera image size. 624 by 352 goes to MolmoBot-DROID; larger images go to FLUX 3 Action. Both models stay resident on the GPU.</desc>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9AA0A6"/></marker></defs>
+      <g font-size="14" fill="#E8EAED">
+        <rect x="10" y="112" width="170" height="76" rx="12" fill="#1C2026" stroke="#343A43"/>
+        <text x="95" y="144" text-anchor="middle" font-weight="700">Episode starts</text>
+        <text x="95" y="166" text-anchor="middle" fill="#9AA0A6" font-size="12.5">images · robot state · task</text>
+        <line x1="180" y1="150" x2="250" y2="150" stroke="#9AA0A6" stroke-width="2" marker-end="url(#ar)"/>
+        <rect x="252" y="100" width="196" height="100" rx="12" fill="#13171B" stroke="#76B900" stroke-width="1.5"/>
+        <text x="350" y="136" text-anchor="middle" font-weight="700">Router</text>
+        <text x="350" y="158" text-anchor="middle" fill="#9AA0A6" font-size="12.5">first frame's camera size</text>
+        <text x="350" y="178" text-anchor="middle" fill="#9AA0A6" font-size="12.5">decides the whole episode</text>
+        <path d="M448 130 C 500 130, 510 70, 560 70" fill="none" stroke="#9AA0A6" stroke-width="2" marker-end="url(#ar)"/>
+        <path d="M448 170 C 500 170, 510 230, 560 230" fill="none" stroke="#9AA0A6" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="478" y="78" text-anchor="middle" fill="#9AA0A6" font-size="12">624×352</text>
+        <text x="500" y="222" text-anchor="middle" fill="#9AA0A6" font-size="12">larger</text>
+        <rect x="562" y="22" width="348" height="96" rx="12" fill="#1C2026" stroke="#343A43"/>
+        <text x="580" y="52" font-weight="700">MolmoBot-DROID  ·  ft-pl1</text>
+        <text x="580" y="75" fill="#9AA0A6" font-size="12.5">fine-tuned on MolmoSpaces planner demos</text>
+        <text x="580" y="96" fill="#9AA0A6" font-size="12.5">1 frame · 3 flow steps · batched · → MolmoSpaces house</text>
+        <rect x="562" y="182" width="348" height="96" rx="12" fill="#1C2026" stroke="#343A43"/>
+        <text x="580" y="212" font-weight="700">FLUX 3 Action  ·  all1212</text>
+        <text x="580" y="235" fill="#9AA0A6" font-size="12.5">LoRA on the one-step FP8 model, re-quantised</text>
+        <text x="580" y="256" fill="#9AA0A6" font-size="12.5">759 scripted RoboLab demos · → RoboLab + lab tasks</text>
+      </g>
+    </svg>
+    <figcaption><b>Figure 1.</b> The router. Both engines stay resident (peak about 23.5 GB of the 24 GB slice). The route is fixed per episode, not per call.</figcaption>
+  </figure>
+
+  <div class="grid2">
+    <div class="card"><h3>MolmoBot path</h3><ul>
+      <li>Start: <code>allenai/MolmoBot-DROID</code>, served in bf16.</li>
+      <li>Fine-tune the LLM and action expert, with the vision tower frozen, on scripted-planner demos from MolmoSpaces (pick, pick-and-place, colour, next-to).</li>
+      <li>Latency first: the simulator charges thinking time to the episode clock, so we serve one camera frame and 3 flow steps.</li>
+    </ul></div>
+    <div class="card"><h3>FLUX path</h3><ul>
+      <li>The board runs FLUX 3 Action's one-step FP8 variant. We de-quantised it, trained LoRA on exactly that served computation, merged the adapters and re-quantised.</li>
+      <li>Data: 759 successful episodes (201,612 frames) from our scripted RoboLab expert; 1,200 steps on one H100.</li>
+      <li>The expert itself went from 24 % to 62 % in three rounds of grouping failures by type and fixing them.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <h2>Results</h2>
+  <p class="sub">Every number is from the official board. Single runs unless noted; same-image runs vary by about 3 points on the total.</p>
+
+  <figure>
+    <div class="legend"><span><i style="background:var(--ours)"></i>Our images</span><span><i style="background:var(--base)"></i>Organisers' baseline</span><span>Board score, stage 1 (MolmoSpaces, 320 episodes)</span></div>
+    <svg class="chart" id="c1" viewBox="0 0 920 330" role="img" aria-label="Stage 1 progression bar chart"></svg>
+    <figcaption><b>Figure 2.</b> Stage 1, step by step. Serving changes alone (fewer flow steps, one frame) took MolmoBot from 45.3 % to 57.7 % without any training. Planner demonstrations added the biggest single gain.</figcaption>
+    <details><summary>Show as table</summary><table id="t1"></table></details>
+  </figure>
+
+  <h3>Stage 2: final board, <code>competition.sim_stage_2_v5</code></h3>
+  <table>
+    <thead><tr><th>Image</th><th class="n">MolmoSpaces</th><th class="n">RoboLab</th><th class="n">Total</th></tr></thead>
+    <tbody>
+      <tr><td><code>ft-pl1</code> alone (MolmoBot only)</td><td class="n">–</td><td class="n">–</td><td class="n">31.0 %</td></tr>
+      <tr><td><code>v7-router</code>: MolmoBot + stock FLUX, mean of 3 runs</td><td class="n">–</td><td class="n">–</td><td class="n">53.9 %</td></tr>
+      <tr class="ours"><td><code>v9-router</code>: MolmoBot + fine-tuned FLUX (final)</td><td class="n">63.8 %</td><td class="n">60.5 %</td><td class="n">62.1 %</td></tr>
+    </tbody>
+  </table>
+  <p style="color:var(--muted);font-size:14px">The v7 runs scored 57.3, 52.7 and 51.7 %. We have only the totals for the first two rows.</p>
+</div></section>
+
+<section id="ablation"><div class="wrap">
+  <h2>After the close: photoreal data lowers the simulation score</h2>
+  <p class="sub">We swapped only the MolmoBot checkpoint for one fine-tuned 4,000 more steps with RobotDLSS photoreal re-renders. FLUX, the router and every other file stayed identical.</p>
+  <figure>
+    <div class="legend"><span><i style="background:var(--ours)"></i><code>v9-router</code> (final entry)</span><span><i style="background:var(--base)"></i><code>v12b-dlss1</code> (+ photoreal fine-tune)</span></div>
+    <svg class="chart" id="c2" viewBox="0 0 920 360" role="img" aria-label="Grouped bar chart comparing v9 and v12b per eval group"></svg>
+    <figcaption><b>Figure 3.</b> The RoboLab groups are served by FLUX, which didn't change, so they act as a control. They moved by 2 points or less. The two MolmoSpaces groups, served by the new checkpoint, fell by 12 and 7 points, more than our run-to-run noise. Total: 62.1 % → about 57.2 %. One run each.</figcaption>
+    <details><summary>Show as table</summary><table id="t2"></table></details>
+  </figure>
+  <div class="callout">Our reading: frames that look more like a real camera pulled the policy away from the simulator's own rendering. Whether it helps on the real robot is untested.</div>
+</div></section>
+
+<section id="lessons"><div class="wrap">
+  <h2>Lessons</h2>
+  <p class="sub">Some of the most useful results here are negative ones.</p>
+  <div class="grid2">
+    <div class="card"><span class="tag ok">Worked</span><ul>
+      <li><b>Latency before training.</b> One server handles all concurrent episodes and every millisecond costs episode time.</li>
+      <li><b>Planner demonstrations</b> on the board's task types: +11 to +16 points in stage 1.</li>
+      <li><b>Two specialists and a router</b> instead of one generalist.</li>
+      <li><b>Fixing failures by type</b> before generating data in bulk: expert 24 % → 62 %.</li>
+    </ul></div>
+    <div class="card"><span class="tag no">Did not work</span><ul>
+      <li><b>Self-imitation</b> on the policy's own successes: 55 vs 60 of 120, because it copied hesitant grasps.</li>
+      <li><b>Open/close planner demos</b>: 69–81 % of steps outside the checkpoint's joint range; regressed every category.</li>
+      <li><b>Gripper hysteresis filter</b> for FLUX: no gain.</li>
+      <li><b>Photoreal fine-tune</b>: −9.5 points on MolmoSpaces (Figure 3).</li>
+    </ul></div>
+  </div>
+  <h3>Honest limits</h3>
+  <ul style="max-width:780px">
+    <li><b>No hard-coded behaviour.</b> Both policies act only from images, robot state and the instruction. The serving code never reads task names, scenes or episode ids.</li>
+    <li><b>Specialised data.</b> The MolmoBot demonstrations came from the board's published episode definitions, and the FLUX demonstrations covered copies of 11 RoboLab board tasks. We expect a lower score on held-out tasks. The image-size router is specific to this board.</li>
+    <li><b>Noise.</b> The same image varies by about 3 points on the total, and by 5–7 points within one group.</li>
+  </ul>
+  <h3>Two engineering traps</h3>
+  <ul style="max-width:780px">
+    <li><b>Replace layers, don't add them.</b> Stacking a second 10 GB checkpoint pushed images over the 55 GB unpacked limit twice. <code>make_replace_layer.py</code> swaps one layer in place.</li>
+    <li><b>Validate the exported config with the image's own loader.</b> A leftover training key crashed one run at start-up.</li>
+  </ul>
+</div></section>
+
+<section id="reproduce"><div class="wrap">
+  <h2>Reproduce</h2>
+  <p class="sub">The submitted image is public; the repository holds every script that built it.</p>
+<pre>docker pull johankim1031/molmobot-droid@sha256:072b8c6893825019e34c7b9f8b64f1f4d459cc74d8ff1dcd7d972aa460156830</pre>
+  <table>
+    <thead><tr><th>Step</th><th>Image</th><th>Script</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>v3-f1-flow2</code></td><td><code>serving/Dockerfile.molmobot</code>: MolmoBot-DROID bf16 + server</td></tr>
+      <tr><td>2</td><td><code>v5b-router</code></td><td><code>serving/Dockerfile.router</code>: + FLUX 3 Action + router</td></tr>
+      <tr><td>3</td><td><code>v6e-router</code></td><td><code>serving/push_layer.py</code>: + <code>ft-pl1</code> checkpoint</td></tr>
+      <tr><td>4</td><td><code>v7-router</code></td><td><code>serving/slim_image.py</code>: drop the old checkpoint (55.2 → 45.2 GB)</td></tr>
+      <tr class="ours"><td>5</td><td><code>v9-router</code></td><td><code>serving/push_layer.py</code>: + fine-tuned FLUX weights</td></tr>
+    </tbody>
+  </table>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  Team Joki · RWTH Aachen · compute: RWTH CLAIX (H100), Nebius · evaluation: Positronic.
+  All demonstrations were generated by us in the public simulators; no organiser evaluation data was used for training. Code under the <a href="https://github.com/wookkim1031/physical-ai-competition/blob/main/LICENSE">Apache License 2.0</a>.
+</div></footer>
+
+<div id="tip" role="tooltip"></div>
+<script>
+const NS="http://www.w3.org/2000/svg", tip=document.getElementById("tip");
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const show=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+"px";tip.style.top=(e.clientY+14)+"px"};
+const hide=()=>tip.style.opacity=0;
+// round only the data end (right side) of a horizontal bar, anchored at the baseline
+const barPath=(x,y,w,h,r=4)=>{r=Math.min(r,w,h/2);return `M${x} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x}Z`};
+function axis(svg,x0,x1,y0,y1,max){
+  for(let v=0;v<=max;v+=20){const x=x0+(x1-x0)*v/max;
+    el("line",{x1:x,x2:x,y1:y0,y2:y1,stroke:"#262A31","stroke-width":1},svg);
+    const t=el("text",{x,y:y1+18,"text-anchor":"middle",fill:"#6B7280","font-size":12},svg);t.textContent=v+"%";}
+}
+function table(id,head,rows){const t=document.getElementById(id);
+  t.innerHTML="<thead><tr>"+head.map((h,i)=>`<th${i?' class="n"':''}>${h}</th>`).join("")+"</tr></thead><tbody>"+
+  rows.map(r=>"<tr>"+r.map((c,i)=>`<td${i?' class="n"':''}>${c}</td>`).join("")+"</tr>").join("")+"</tbody>";}
+
+// Figure 2: stage 1 progression (single series)
+(()=>{const d=[["pi0.5 baseline, unchanged",18.8],["MolmoBot-DROID, our server",45.3],["5 flow steps instead of 10",49.0,"about"],
+  ["3 flow steps",54.4],["One camera frame per call",57.7,"mean of 4 runs"],["Fine-tune on planner demos (ft-pl1)",73.4]];
+  const svg=document.getElementById("c1"),L=300,R=880,top=10,bh=34,gap=14;axis(svg,L,R,top-4,top+d.length*(bh+gap)-gap+4,80);
+  d.forEach(([k,v,n],i)=>{const y=top+i*(bh+gap),w=(R-L)*v/80;
+    const lab=el("text",{x:L-14,y:y+bh/2+5,"text-anchor":"end",fill:"#C9CDD2","font-size":14},svg);lab.textContent=k;
+    const p=el("path",{d:barPath(L,y,w,bh),fill:i===0?"#6B7280":"#6DAA00"},svg);
+    const vt=el("text",{x:L+w+8,y:y+bh/2+5,fill:"#E8EAED","font-size":14,"font-weight":700},svg);vt.textContent=(n==="about"?"≈":"")+v.toFixed(1)+"%";
+    const hit=el("rect",{x:0,y:y-gap/2,width:920,height:bh+gap,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",e=>show(e,`<b>${k}</b><br>${v.toFixed(1)} % of 320 episodes${n&&n!=="about"?" ("+n+")":""}`));hit.addEventListener("mouseleave",hide);});
+  table("t1",["Step","Board score"],d.map(([k,v,n])=>[k,(n==="about"?"about ":"")+v.toFixed(1)+" %"+(n&&n!=="about"?" ("+n+")":"")]));})();
+
+// Figure 3: v9 vs v12b per group (two series)
+(()=>{const g=[["MolmoSpaces · stage 2",82.0,70.0],["MolmoSpaces · lab",47.3,40.0],["RoboLab · stage 2",67.0,68.4],["RoboLab · lab",54.5,52.7]];
+  const svg=document.getElementById("c2"),L=220,R=880,top=10,bh=26,inner=2,gap=26;const gh=2*bh+inner;
+  axis(svg,L,R,top-4,top+g.length*(gh+gap)-gap+4,100);
+  g.forEach(([k,a,b],i)=>{const y=top+i*(gh+gap);
+    const lab=el("text",{x:L-14,y:y+gh/2+5,"text-anchor":"end",fill:"#C9CDD2","font-size":14},svg);lab.textContent=k;
+    [[a,"#6DAA00","v9-router"],[b,"#6B7280","v12b-dlss1"]].forEach(([v,c,nm],j)=>{const yy=y+j*(bh+inner),w=(R-L)*v/100;
+      el("path",{d:barPath(L,yy,w,bh),fill:c},svg);
+      const t=el("text",{x:L+w+8,y:yy+bh/2+5,fill:"#E8EAED","font-size":13,"font-weight":j?500:700},svg);t.textContent=v.toFixed(1)+"%";});
+    const dlt=(b-a);const dt=el("text",{x:R+30,y:y+gh/2+5,"text-anchor":"end",fill:dlt<-3?"#F29A6B":"#9AA0A6","font-size":13,"font-weight":700},svg);
+    dt.textContent=(dlt>0?"+":"−")+Math.abs(dlt).toFixed(1);
+    const hit=el("rect",{x:0,y:y-gap/2,width:920,height:gh+gap,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",e=>show(e,`<b>${k}</b><br>v9-router: ${a.toFixed(1)} %<br>v12b-dlss1: ${b.toFixed(1)} %<br>change: ${(dlt>0?"+":"")+dlt.toFixed(1)} points`));
+    hit.addEventListener("mouseleave",hide);});
+  table("t2",["Group","v9-router","v12b-dlss1","Change"],g.map(([k,a,b])=>[k,a.toFixed(1)+" %",b.toFixed(1)+" %",((b-a)>0?"+":"")+(b-a).toFixed(1)]));})();
+</script>
+</body>
+</html>
