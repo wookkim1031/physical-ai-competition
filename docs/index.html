@@ -159,6 +159,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:72px;padding
     <a href="#photoreal">Photoreal fine-tune</a>
     <a href="#lessons">What worked, what didn't</a>
     <a href="#limits">Limitations</a>
+    <a href="#compute">Compute</a>
     <a href="#reproduce">Reproduce</a>
   </nav></aside>
 
@@ -316,6 +317,22 @@ footer{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:72px;padding
       </ul>
     </section>
 
+    <section id="compute">
+      <h2>Compute</h2>
+      <table>
+        <thead><tr><th>Stage</th><th>Hardware</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>MolmoBot fine-tune <code>ft-pl1</code> (10,000 steps)</td><td>4× H100</td><td>4 h 53 min (≈ 19.5 GPU-hours)</td></tr>
+          <tr><td>FLUX LoRA fine-tune <code>all1212</code> (1,200 steps)</td><td>1× H100</td><td>≈ 2 h (5.8 s per step, 49 GB peak memory)</td></tr>
+          <tr><td>RoboLab expert demonstrations</td><td>1× H100 per job, 4 jobs in parallel</td><td>a few hours per round</td></tr>
+          <tr><td>MolmoSpaces planner demonstrations</td><td>CPU nodes (48 cores per job)</td><td>no GPU needed</td></tr>
+          <tr><td>Photoreal fine-tune <code>v12b</code> (after the close)</td><td>2× H100</td><td>3 h 54 min</td></tr>
+          <tr><td>Early experiments and data generation</td><td>Nebius cloud VMs (L40S, H100, H200)</td><td>short sessions</td></tr>
+          <tr><td>Board evaluation (by the organisers)</td><td>24 GB slice of an RTX PRO 6000</td><td>both models share it</td></tr>
+        </tbody>
+      </table>
+    </section>
+
     <section id="reproduce">
       <h2>Reproduce</h2>
       <p>The submitted image is public, and the repository holds every script that built it, under the Apache License 2.0.</p>
@@ -334,7 +351,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--rule);margin-top:72px;padding
   </article>
 
   <footer>
-    <a href="https://www.linkedin.com/in/kiwook-johan-kim-872a87304">Kiwook Johan Kim</a> (Team Joki), RWTH Aachen University. Compute: H100. Evaluation: Positronic.
+    <a href="https://www.linkedin.com/in/kiwook-johan-kim-872a87304">Kiwook Johan Kim</a> (Team Joki), RWTH Aachen University. Evaluation: Positronic.
     Code under the <a href="https://github.com/wookkim1031/physical-ai-competition/blob/main/LICENSE">Apache License 2.0</a>.
     MolmoBot, MolmoSpaces, FLUX 3 Action and RoboLab belong to their authors and keep their own licences.
   </footer>
