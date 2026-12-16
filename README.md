@@ -1,5 +1,7 @@
 # Team Joki — Nebius × Positronic Physical AI Competition
 
+**Author:** [Kiwook Johan Kim](https://www.linkedin.com/in/kiwook-johan-kim-872a87304) (Team Joki is a one-person team) · Project page: https://wookkim1031.github.io/physical-ai-competition/
+
 This is our write-up for the simulation stage of the Nebius × Positronic Physical AI Competition
 (board `competition.sim_stage_2_v5`, Franka DROID arm). It explains what we submitted, how we got there, what worked
 and what did not.
